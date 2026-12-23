@@ -463,7 +463,7 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => mode === "demo" ? { demo: 
   if (FB) { // web version: Firebase, with a silent anonymous sign-in on every device
     try {
       firebase.initializeApp(self.FIREBASE_CONFIG); const fs = firebase.firestore(); fs.settings({ ignoreUndefinedProperties: true, merge: true });
-      const a = firebase.auth(); await a.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+      const a = firebase.auth(); await a.setPersistence(/[?&]guest\b/.test(location.search) ? firebase.auth.Auth.Persistence.NONE : firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); /* ?guest gives this tab its own identity, for testing several phones in one browser */
       const cur = await new Promise(res => { const off = a.onAuthStateChanged(x => { off(); res(x); }); });
       uid = (cur || (await a.signInAnonymously()).user).uid; db = fs; canWrite = true;
     } catch { return say("Couldn't reach the game server. Check the internet and reload."); }
