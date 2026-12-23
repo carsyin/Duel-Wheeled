@@ -466,7 +466,7 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => mode === "demo" ? { demo: 
       const a = firebase.auth(); await a.setPersistence(/[?&]guest\b/.test(location.search) ? firebase.auth.Auth.Persistence.NONE : firebase.auth.Auth.Persistence.LOCAL).catch(() => {}); /* ?guest gives this tab its own identity, for testing several phones in one browser */
       const cur = await new Promise(res => { const off = a.onAuthStateChanged(x => { off(); res(x); }); });
       uid = (cur || (await a.signInAnonymously()).user).uid; db = fs; canWrite = true;
-    } catch { return say("Couldn't reach the game server. Check the internet and reload."); }
+    } catch (e) { return say(`Couldn't reach the game server. Check the internet and reload. (${String(e?.code || e?.message || e).slice(0, 80)})`); }
     say("Put this screen on the TV and host, or join from your phone.");
   } else {
   let d = null, u = null; try { [d, u] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]); } catch {}
