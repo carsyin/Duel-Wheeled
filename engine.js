@@ -43,10 +43,23 @@ self.DW = (() => {
     const left = s.order.slice(s.order.indexOf(s.turn)).filter(i => s.players[i].hearts > 0).length;
     return p / (1 - (1 - p) ** Math.max(1, left));
   }
+  // The Trivia Wheel deals from two shuffled bags, one of the 5 categories and one of the 5 mini games.
+  // Each category comes up once in every 5 category spins and each mini game once in every 5 mini game spins,
+  // and nothing lands twice in a row. Whether a spin is a category or a mini game still follows the odds above.
   function land(s, items, r) {
-    const want = r() < miniChance(s), pool = items.map((x, i) => i).filter(i => isMini(items[i]) === want);
-    let x = r() * pool.reduce((a, i) => a + weight(items[i]), 0), k = 0; while (k < pool.length - 1 && (x -= weight(items[pool[k]])) >= 0) k++;
-    return pool[k];
+    // Within the first 25 spins every category and every mini game is guaranteed: when spins run short, the missing kind is forced.
+    s.spins = (s.spins || 0) + 1; s.seen = s.seen || [];
+    const needM = MINIS.filter(m => !s.seen.includes(m.id) && items.includes(m.id)).length, needC = CATS.filter(c => !s.seen.includes(c.id)).length, left = 26 - s.spins;
+    let want = r() < miniChance(s); if (left > 0 && needM >= left) want = true; else if (left > 0 && needC + needM >= left) want = needC === 0 ? true : needM === 0 ? false : want;
+    const kind = want ? MINIS.map(m => m.id) : CATS.map(c => c.id), key = want ? "bagM" : "bagC";
+    const ok = x => items.includes(x) && x !== s.last;
+    let pool = (s[key] || []).filter(ok);
+    if (!pool.length) { s[key] = kind.slice(); pool = s[key].filter(ok); }
+    if (!pool.length) pool = [...new Set(items)].filter(x => x !== s.last);
+    const id = pool[Math.floor(r() * pool.length)];
+    s[key] = (s[key] || []).filter(x => x !== id); s.last = id; if (!s.seen.includes(id)) s.seen.push(id);
+    const spots = items.map((y, i) => i).filter(i => items[i] === id);
+    return spots[Math.floor(r() * spots.length)];
   }
   function draw(s, list, r) {
     const fresh = list.filter(q => !s.used.includes(q[0])), q = any(fresh.length ? fresh : list, r);
@@ -59,7 +72,7 @@ self.DW = (() => {
     s.chal = ""; return ready(s, "duel");
   }
   function start(s, r) {
-    s = clone(s); s.order = shuffle(s.order, r); s.round = 0; s.lap = 1; s.mini = false; s.final = false; s.stats = {}; s.picDone = []; const start = s.order.length > 6 ? 2 : HEARTS; s.order.forEach(i => s.players[i].hearts = start); // 7 or more players start on 2 hearts
+    s = clone(s); s.order = shuffle(s.order, r); s.round = 0; s.lap = 1; s.mini = false; s.final = false; s.stats = {}; s.picDone = []; s.bagC = []; s.bagM = []; s.last = ""; s.spins = 0; s.seen = []; const start = s.order.length > 6 ? 2 : HEARTS; s.order.forEach(i => s.players[i].hearts = start); // 7 or more players start on 2 hearts
     return s.order.length === 2 ? final(s) : beginTurn(s, s.order[0]);
   }
   // The Final Duel: the last two, both reset to exactly 3 hearts

@@ -134,8 +134,12 @@ function controls() {
   if (n && !(S.phase === "ready" && mode === "demo" && S.turn === me)) h += b(S.phase === "over" ? "again" : "next", typeof n === "function" ? n() : n, "");
   if (S.phase === "pic" && mode !== "demo") h += b("right", "Correct", "") + b("pass", "Pass, −3 s");
   if (S.phase === "result" && S.res.over) h += b("overrule", "Count that answer");
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) h += b("full", fullNow() ? "Exit full screen" : "Full screen");
   return h + b("menu", "Menu");
 }
+const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const fullLabel = () => { const el = $("c-full"); if (el) el.textContent = fullNow() ? "Exit full screen" : "Full screen"; if ($("ctl")) $("ctl")._h = null; };
+addEventListener("fullscreenchange", fullLabel); addEventListener("webkitfullscreenchange", fullLabel);
 const put = (el, h) => { if (el._h !== h) { const f = document.activeElement?.id; el._h = h; el.innerHTML = h; if (f && f !== "title" && el.querySelector("#" + CSS.escape(f))) $(f).focus({ preventScroll: true }); } };
 function rail() {
   const s = S, waitDone = i => DW.need(s).includes(i) && DW.mv(s, seats, i) !== undefined && s.phase !== "ready";
@@ -406,7 +410,7 @@ const ACT = {
   repick() { const c = S.code; leave(true); mode = "join"; msg = ""; draw(); joinForm(); $("j-code").value = c; look(c); },
   join() { mode = "join"; pinMode = false; msg = uid ? "" : FB ? "Still connecting. Give it a second." : "Joining needs you to be signed in to Claude."; draw(); joinForm(); },
   demo() { mode = "join"; msg = "You'll play against five of the others, run by the computer."; draw(); joinForm(true); }, leave: () => { dlg.open && dlg.close(); leave(); }, menu, book: () => bookView(), close: () => dlg.close(),
-  mute() { quiet = !quiet; menu(); }, full() { dlg.close(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}); },
+  mute() { quiet = !quiet; menu(); }, full() { if (dlg.open) dlg.close(); const d = document, e = d.documentElement; (fullNow() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e))?.catch?.(() => {}); },
   bot() { const c = CHARS.findIndex((_, i) => !takenBy(S).includes(i)); if (c >= 0) save(DW.add(S, "bot" + now(), CH(c), c, true)); },
   picpass() { if (S?.phase === "pic" && S.g.on === me) cmd("pass"); },
   peek() { open(`<h2>Try a mini game</h2><p>Jumps straight to one, with you in it. Solo games only.</p><div class="row">${DW.MINIS.map(m => `<button class="b q try" data-act="try" data-g="${m.id}">${icon(m.id)}${esc(m.name)}</button>`).join("")}</div><p>Or Picture This in one category:</p><div class="row">${PICS.map((p, i) => `<button class="b q try" data-act="try" data-g="pic" data-pt="${i}">${esc(p.name)}</button>`).join("")}</div><div class="row"><button class="b q try" data-act="try" data-g="purge">The Purge</button><button class="b q try" data-act="try" data-g="final">The Final Duel</button></div><button class="b" data-act="close">Back to the game</button>`); },
