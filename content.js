@@ -580,7 +580,7 @@ self.HARD.push(
   ["Which element has the chemical symbol W?", "Tungsten", "Vanadium", "Tin"],
   ["Who painted The Garden of Earthly Delights?", "Hieronymus Bosch", "Pieter Bruegel the Elder", "Jan van Eyck"],
   ["What does the S in Harry S. Truman stand for?", "Nothing", "Samuel", "Solomon"],
-  ["Which US president served the shortest time in office?", "William Henry Harrison", "James Garfield", "Zachary Taylor"],
+  ["Which planet is less dense than water?", "Saturn", "Jupiter", "Neptune"],
   ["Which head coach has won the most Super Bowls?", "Bill Belichick", "Chuck Noll", "Bill Walsh"],
   ["What is the longest river in Europe?", "Volga", "Danube", "Rhine"],
   ["Roughly how fast does light travel, in miles per second?", "186,000", "93,000", "670,000"],
