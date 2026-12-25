@@ -77,7 +77,7 @@ const wheelItems = (kind, items) => items.map((x, i) => kind === "trivia" ? { la
 const mug = (i, c, x = "") => `<div class="mug ${c}">${frame(P(i).char)}<div>${nm(i)}</div>${x}</div>`;
 const long = q => q.length > 52 ? " l" : "";
 const fuse = `<div class="fuse"><i data-fuse></i></div>`;
-const opts = (q, rev, picks = []) => `<div class="opts ${rev ? "rev" : ""}">${q.o.map((o, i) => `<div class="opt ${rev && i === q.a ? "ok" : ""}"><em>${"ABC"[i]}</em>${esc(o)}${rev ? `<u>${picks.filter(p => p[1] === i).map(p => nm(p[0])).join(", ")}</u>` : ""}</div>`).join("")}</div>`;
+const opts = (q, rev, picks = []) => `<div class="opts ${rev ? "rev" : ""}">${q.o.map((o, i) => `<div class="opt ${rev && i === q.a ? "ok" : ""}"><em>${"ABC"[i]}</em><span class="ot">${esc(o)}</span>${rev ? `<u>${picks.filter(p => p[1] === i).map(p => nm(p[0])).join(", ")}</u>` : ""}</div>`).join("")}</div>`;
 const face = mid => `<div class="face">${mug(S.turn, "")}<div class="mid card" style="width:100%">${mid}</div>${mug(S.chal, "c")}</div>`;
 const solo = (i, mid) => `<div class="card"><div class="face">${mug(i, "")}<div class="mid card" style="width:100%">${mid}</div><div></div></div>`;
 function stage() {
@@ -107,7 +107,7 @@ function stage() {
     case "hot": return solo(g.holder, `<p class="sub">Hot Potato</p><h2 class="t2">${esc(g.name)}</h2><div class="sec" data-sec></div>`) + `<div class="said">${g.said.slice(-24).map(x => `<span>${esc(x.t)}</span>`).join("")}</div></div>`;
     case "ball": return `<div class="card"><p class="sub">Ballpark: furthest guess loses a heart</p><h2 class="t2${long(g.q)}">${esc(g.q)}</h2><div class="sec" data-sec></div>${fuse}</div>`;
     case "ballR": return `<div class="card"><p class="sub">${esc(g.q)}</p><h2 class="t1 pop">${fmt(g.a)}</h2><div class="rows ${g.rows.length > 6 ? "two" : ""}">${g.rows.map((r, i) => `<div class="${r.id === g.lose ? "bad" : ""}" style="animation-delay:${.8 + i * (g.rows.length > 6 ? .5 : .9)}s;${g.rows.length > 7 ? "padding-block:0" : ""}"><span>${nm(r.id)}</span><span>${r.v === null ? "No guess" : fmt(r.v)}</span></div>`).join("")}</div></div>`;
-    case "picPick": return face(`<p class="sub">Picture This</p><h2 class="t2">${nm(S.chal)}, pick the theme</h2><div class="opts">${g.themes.map(t => `<div class="opt">${esc(PICS[t].name)}</div>`).join("")}</div><div class="sec" data-sec></div>`);
+    case "picPick": return face(`<p class="sub">Picture This</p><h2 class="t2">${nm(S.chal)}, pick the theme</h2><div class="opts">${g.themes.map(t => `<div class="opt"><span class="ot">${esc(PICS[t].name)}</span></div>`).join("")}</div><div class="sec" data-sec></div>`);
     case "pic": { const it = PICS[g.theme].items[g.deck[g.i]], k = i => `<div class="clk ${g.on === i ? "on" : ""}" ${g.on === i ? "data-clk" : ""}>${Math.ceil(g.left[i])}</div>`;
       return `<div class="face">${mug(S.turn, "", k(S.turn))}<div class="mid card" style="width:100%"><p class="sub">${esc(g.name)}. <strong>${nm(g.on)} is up</strong></p><div class="pic${PICS[g.theme].img ? " img" : PICS[g.theme].emo ? " emo" : ""}${PICS[g.theme].white ? " white" : ""}">${PICS[g.theme].img ? `<img src="${esc(it.p)}" alt="">` : PICS[g.theme].emo ? it.p.map(f => `<img src="pics/emoji/${esc(f)}.webp" alt="">`).join("") : PICS[g.theme].flag ? flag(it.p) : esc(it.p)}</div>${PICS[g.theme].img || PICS[g.theme].emo ? preload(g) : ""}<p class="sub">${g.last ? "Last one: " + esc(g.last) : mode === "demo" && g.on === me ? "Type it in" : "Shout it out"}</p></div>${mug(S.chal, "c", k(S.chal))}</div>`; }
     case "hitVote": return `<div class="card"><p class="sub">The Hit List</p><h2 class="t1">Who's got to go?</h2><p class="sub">Vote in secret. Eliminated players vote too.</p><div class="sec" data-sec></div>${fuse}</div>`;
@@ -140,7 +140,16 @@ function controls() {
 const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const fullLabel = () => { const el = $("c-full"); if (el) el.textContent = fullNow() ? "Exit full screen" : "Full screen"; if ($("ctl")) $("ctl")._h = null; };
 addEventListener("fullscreenchange", fullLabel); addEventListener("webkitfullscreenchange", fullLabel);
-const put = (el, h) => { if (el._h !== h) { const f = document.activeElement?.id; el._h = h; el.innerHTML = h; if (f && f !== "title" && el.querySelector("#" + CSS.escape(f))) $(f).focus({ preventScroll: true }); } };
+// Shrink an answer's text until its longest word fits its box, so no answer is ever cut off.
+function fit(el) {
+  for (const t of el.querySelectorAll(".opt .ot")) {
+    t.style.fontSize = ""; const box = t.parentElement, w = box.clientWidth - 6;
+    let k = 1; while (k > .42 && (t.scrollWidth > w || t.offsetWidth > w)) { k -= .06; t.style.fontSize = k + "em"; }
+  }
+}
+addEventListener("resize", () => document.querySelectorAll(".opts").forEach(o => fit(o.parentElement)));
+document.fonts?.ready.then(() => document.querySelectorAll(".opts").forEach(o => fit(o.parentElement)));
+const put = (el, h) => { if (el._h !== h) { const f = document.activeElement?.id; el._h = h; el.innerHTML = h; if (h.includes("ot\"")) fit(el); if (f && f !== "title" && el.querySelector("#" + CSS.escape(f))) $(f).focus({ preventScroll: true }); } };
 function rail() {
   const s = S, waitDone = i => DW.need(s).includes(i) && DW.mv(s, seats, i) !== undefined && s.phase !== "ready";
   $("rail").className = s.order.length > 8 ? "many" : "";
