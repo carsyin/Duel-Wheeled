@@ -72,7 +72,7 @@ self.DW = (() => {
     s.chal = ""; return ready(s, "duel");
   }
   function start(s, r) {
-    s = clone(s); s.order = shuffle(s.order, r); s.round = 0; s.lap = 1; s.mini = false; s.final = false; s.stats = {}; s.picDone = []; s.bagC = []; s.bagM = []; s.last = ""; s.spins = 0; s.seen = []; const start = s.order.length > 6 ? 2 : HEARTS; s.order.forEach(i => s.players[i].hearts = start); // 7 or more players start on 2 hearts
+    s = clone(s); s.order = shuffle(s.order, r); s.round = 0; s.lap = 1; s.mini = false; s.final = false; s.stats = {}; s.picDone = []; s.bagC = []; s.bagM = []; s.last = ""; s.spins = 0; s.seen = []; const start = s.order.length > 8 ? 2 : HEARTS; s.order.forEach(i => s.players[i].hearts = start); // up to 8 players start on 3 hearts, 9 or more on 2
     return s.order.length === 2 ? final(s) : beginTurn(s, s.order[0]);
   }
   // The Final Duel: the last two, both reset to exactly 3 hearts
